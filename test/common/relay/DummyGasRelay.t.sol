@@ -5,8 +5,8 @@ import { DummyGasRelay } from "./DummyGasRelay.sol";
 import { BaseTest } from "test/base/BaseTest.t.sol";
 import { ITaskManager } from "../../../src/task-manager/interfaces/ITaskManager.sol";
 import { IShMonad } from "../../../src/shmonad/interfaces/IShMonad.sol";
-import { GasRelayHelper } from "../../../src/common/relay/GasRelayHelper.sol";
-import { GasRelayErrors } from "../../../src/common/relay/GasRelayErrors.sol";
+import { GasRelayHelper } from "../../../src/common/relay/core/GasRelayHelper.sol";
+import { GasRelayErrors } from "../../../src/common/relay/core/GasRelayErrors.sol";
 import { NonPayableContract, GasRelayAttack } from "./TestContracts.sol";
 
 contract DummyGasRelayTest is BaseTest {
@@ -37,11 +37,11 @@ contract DummyGasRelayTest is BaseTest {
         
         // Deploy DummyGasRelay with real contracts
         dummyGasRelay = new DummyGasRelay(
-            taskManager, 
-            shMonadAddr,
             MAX_EXPECTED_GAS_USAGE_PER_TX,
             escrowDuration,
-            targetBalanceMultiplier
+            targetBalanceMultiplier,
+            50_000,
+            50_000
         );
         
         // Give ETH to owner for testing
@@ -100,7 +100,7 @@ contract DummyGasRelayTest is BaseTest {
     
     function testReentrancyProtection() public {
         // Create an attack contract that will try to reenter
-        GasRelayAttack reentrancyAttack = new GasRelayAttack(address(dummyGasRelay));
+        GasRelayAttack reentrancyAttack = new GasRelayAttack(payable(address(dummyGasRelay)));
         
         // Fund the attack contract with MON to perform operations
         vm.deal(address(reentrancyAttack), 1 ether);
@@ -185,11 +185,11 @@ contract DummyGasRelayTest is BaseTest {
         
         // Deploy a new relay with real contracts for testing reimbursement
         DummyGasRelay testRelay = new DummyGasRelay(
-            taskManagerAddr,
-            shMonadAddr,
             MAX_EXPECTED_GAS_USAGE_PER_TX,
             16, // escrowDuration
-            2   // targetBalanceMultiplier
+            2,   // targetBalanceMultiplier
+            50_000,
+            50_000
         );
         
         // Set up owner and give them MON for operations
@@ -298,20 +298,20 @@ contract DummyGasRelayTest is BaseTest {
         // Create a relay with different targetBalanceMultiplier values for testing
         // Use multiplier 4 (direct 4x)
         DummyGasRelay relay4x = new DummyGasRelay(
-            address(addressHub.taskManager()),
-            address(shMonad),
             MAX_EXPECTED_GAS_USAGE_PER_TX,
             16, // escrowDuration
-            4   // targetBalanceMultiplier (direct 4x)
+            4,   // targetBalanceMultiplier (direct 4x)
+            50_000,
+            50_000
         );
         
         // Use multiplier 8 (direct 8x)
         DummyGasRelay relay8x = new DummyGasRelay(
-            address(addressHub.taskManager()),
-            address(shMonad),
             MAX_EXPECTED_GAS_USAGE_PER_TX,
             16, // escrowDuration
-            8   // targetBalanceMultiplier (direct 8x)
+            8,   // targetBalanceMultiplier (direct 8x)
+            50_000,
+            50_000
         );
         
         // Setup a session key for testing
@@ -417,11 +417,11 @@ contract DummyGasRelayTest is BaseTest {
         
         // Create a relay with the real TaskManager and shMonad from BaseTest
         DummyGasRelay realIntegrationRelay = new DummyGasRelay(
-            address(addressHub.taskManager()),
-            address(shMonad),
             MAX_EXPECTED_GAS_USAGE_PER_TX,
             16, // escrowDuration
-            2   // targetBalanceMultiplier
+            2,   // targetBalanceMultiplier
+            50_000,
+            50_000
         );
         
         // Set up a session key
@@ -479,11 +479,11 @@ contract DummyGasRelayTest is BaseTest {
         
         // Create a fresh relay with real contracts for this specific test
         DummyGasRelay creditsRelay = new DummyGasRelay(
-            address(addressHub.taskManager()),
-            address(shMonad),
             MAX_EXPECTED_GAS_USAGE_PER_TX,
             16, // escrowDuration
-            2   // targetBalanceMultiplier
+            2,   // targetBalanceMultiplier
+            50_000,
+            50_000
         );
         
         // Set up a new user with MON

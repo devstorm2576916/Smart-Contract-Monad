@@ -1,22 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0
 pragma solidity 0.8.28;
 
-import { GasRelayBase } from "../../../src/common/relay/GasRelayBase.sol";
 import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
 
+import { GasRelayWithScheduling } from "../../../src/common/relay/GasRelayWithScheduling.sol";
+
 // A simple relay contract for testing
-contract DummyGasRelay is GasRelayBase {
+contract DummyGasRelay is GasRelayWithScheduling {
     constructor(
-        address taskManager,
-        address shMonad,
         uint256 maxExpectedGasUsagePerTx,
         uint48 escrowDuration,
-        uint256 targetBalanceMultiplier
+        uint256 targetBalanceMultiplier,
+        uint256 maxSearchGas,
+        uint256 minExecutionGasRemaining
     )
-        GasRelayBase(taskManager, shMonad, maxExpectedGasUsagePerTx, escrowDuration, targetBalanceMultiplier)
+        GasRelayWithScheduling(
+            maxExpectedGasUsagePerTx,
+            escrowDuration,
+            targetBalanceMultiplier,
+            maxSearchGas,
+            minExecutionGasRemaining
+        )
     { }
 
     event MethodCalled(address caller, string method, uint256 value);
+    event CallbackScheduled();
 
     // Standard function with GasAbstracted modifier
     function standardMethod(uint256 value) external GasAbstracted {
@@ -92,10 +100,27 @@ contract DummyGasRelay is GasRelayBase {
             maxPayment,
             block.number, // targetBlock
             block.number + 100, // highestAcceptableBlock
-            _MAX_EXPECTED_GAS_USAGE_PER_TX, // maxTaskGas
+            _MAX_EXPECTED_GAS_USAGE_PER_TX(), // maxTaskGas
             maxSearchGas
         );
-        gasLimit = nextBlock > 0 ? _MAX_EXPECTED_GAS_USAGE_PER_TX : 0;
+        gasLimit = nextBlock > 0 ? _MAX_EXPECTED_GAS_USAGE_PER_TX() : 0;
         return (nextBlock, gasLimit);
     }
+
+    function exposed_scheduleCallback(
+        bytes memory data,
+        uint256 gas,
+        uint256 targetBlock,
+        uint256 expirationBlock,
+        bool setOwnerAsMsgSenderDuringTask
+    )
+        public
+        returns (bool success, bytes32 taskID)
+    {
+        (success, taskID) = _scheduleCallback(data, gas, targetBlock, expirationBlock, setOwnerAsMsgSenderDuringTask);
+        emit CallbackScheduled();
+        return (success, taskID);
+    }
+
+    receive() external payable override { }
 }
